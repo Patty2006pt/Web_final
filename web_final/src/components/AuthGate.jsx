@@ -16,6 +16,7 @@ export default function AuthGate({ onAuthSuccess }) {
 
   // Login fields
   const [identifier, setIdentifier] = useState('');
+  const [showLoginIdentifier, setShowLoginIdentifier] = useState(false);
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPwd, setShowLoginPwd] = useState(false);
 
@@ -128,12 +129,22 @@ export default function AuthGate({ onAuthSuccess }) {
                       <UserIcon size={17} />
                     </span>
                     <input
-                      type="text"
+                      name="identifier"
+                      type={showLoginIdentifier ? 'text' : 'password'}
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       placeholder="เช่น Player_TH หรือ player@comsue.gg"
                       autoComplete="username"
                     />
+                    <button
+                      type="button"
+                      className="auth-eye-btn"
+                      onClick={() => setShowLoginIdentifier((prev) => !prev)}
+                      aria-label={showLoginIdentifier ? 'ซ่อนชื่อผู้ใช้หรืออีเมล' : 'แสดงชื่อผู้ใช้หรืออีเมล'}
+                      title={showLoginIdentifier ? 'ซ่อนชื่อผู้ใช้หรืออีเมล' : 'แสดงชื่อผู้ใช้หรืออีเมล'}
+                    >
+                      {showLoginIdentifier ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
+                    </button>
                   </div>
                 </label>
 
@@ -144,6 +155,7 @@ export default function AuthGate({ onAuthSuccess }) {
                       <LockIcon size={17} />
                     </span>
                     <input
+                      name="password"
                       type={showLoginPwd ? 'text' : 'password'}
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
@@ -155,6 +167,7 @@ export default function AuthGate({ onAuthSuccess }) {
                       className="auth-eye-btn"
                       onClick={() => setShowLoginPwd((prev) => !prev)}
                       aria-label={showLoginPwd ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                      title={showLoginPwd ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
                     >
                       {showLoginPwd ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
                     </button>
