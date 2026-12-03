@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "node --watch server.js",
+    "dev:all": "node scripts/dev-all.js",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview"

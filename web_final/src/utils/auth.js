@@ -1,15 +1,4 @@
-const USERS_KEY = 'comsue_gaming_users_v1';
 const SESSION_KEY = 'comsue_gaming_session_v1';
-
-const DEFAULT_DEMO_USERS = [
-  {
-    id: 'user-demo-th',
-    username: 'Player_TH',
-    email: 'player@comsue.gg',
-    password: 'password123',
-    createdAt: '2026-12-01T00:00:00.000Z',
-  },
-];
 
 function safeReadJSON(key, fallback) {
   try {
@@ -30,113 +19,106 @@ function safeWriteJSON(key, value) {
   }
 }
 
-export function getStoredUsers() {
-  const existing = safeReadJSON(USERS_KEY, null);
-  if (Array.isArray(existing) && existing.length > 0) {
-    return existing;
-  }
-  safeWriteJSON(USERS_KEY, DEFAULT_DEMO_USERS);
-  return DEFAULT_DEMO_USERS;
-}
-
 export function getCurrentUser() {
   const session = safeReadJSON(SESSION_KEY, null);
-  if (!session || !session.id) return null;
-  const users = getStoredUsers();
-  const matched = users.find((u) => u.id === session.id);
-  if (!matched) return null;
+  if (!session || !session.id || !session.username) return null;
   return {
-    id: matched.id,
-    username: matched.username,
-    email: matched.email,
+    id: session.id,
+    username: session.username,
+    email: session.email || '',
   };
 }
 
-export function registerUser({ username, email, password, confirmPassword, acceptedTerms }) {
-  const cleanUsername = username.trim();
-  const cleanEmail = email.trim().toLowerCase();
+async function postAuthJSON(url, payload) {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
 
-  if (cleanUsername.length < 3) {
-    return { ok: false, error: 'ชื่อผู้ใช้ต้องมีอย่างน้อย 3 ตัวอักษร' };
-  }
-  if (!/^[a-zA-Z0-9_.-]+$/.test(cleanUsername)) {
-    return { ok: false, error: 'ชื่อผู้ใช้ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข และ _ . -' };
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    return { ok: false, error: 'รูปแบบอีเมลไม่ถูกต้อง' };
-  }
-  if (password.length < 6) {
-    return { ok: false, error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' };
-  }
-  if (password !== confirmPassword) {
-    return { ok: false, error: 'รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน' };
-  }
-  if (!acceptedTerms) {
-    return { ok: false, error: 'กรุณายอมรับข้อตกลงการใช้งานก่อนสมัครสมาชิก' };
-  }
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok) {
+      return {
+        ok: false,
+        error: data?.error || 'เกิดข้อผิดพลาดในการเชื่อมต่อระบบบัญชีผู้ใช้',
+      };
+    }
 
-  const users = getStoredUsers();
-  const dupUser = users.find(
-    (u) => u.username.toLowerCase() === cleanUsername.toLowerCase()
-  );
-  if (dupUser) {
-    return { ok: false, error: 'ชื่อผู้ใช้นี้ถูกใช้งานแล้ว กรุณาใช้ชื่ออื่น' };
+    safeWriteJSON(SESSION_KEY, data.user);
+    return { ok: true, user: data.user };
+  } catch {
+    return {
+      ok: false,
+      error: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณารันคำสั่ง npm run server ที่พอร์ต 3000',
+    };
   }
+}
 
-  const dupEmail = users.find((u) => u.email.toLowerCase() === cleanEmail);
-  if (dupEmail) {
-    return { ok: false, error: 'อีเมลนี้ถูกลงทะเบียนไว้แล้ว' };
-  }
-
-  const newUser = {
-    id: `user-${Date.now()}`,
-    username: cleanUsername,
-    email: cleanEmail,
+export async function registerUser({
+  username,
+  email,
+  password,
+  confirmPassword,
+  acceptedTerms,
+}) {
+  return postAuthJSON('/api/register', {
+    username,
+    email,
     password,
-    createdAt: new Date().toISOString(),
-  };
-
-  safeWriteJSON(USERS_KEY, [...users, newUser]);
-
-  const publicUser = {
-    id: newUser.id,
-    username: newUser.username,
-    email: newUser.email,
-  };
-  safeWriteJSON(SESSION_KEY, publicUser);
-
-  return { ok: true, user: publicUser };
+    confirmPassword,
+    acceptedTerms,
+  });
 }
 
-export function loginUser({ identifier, password }) {
-  const cleanId = identifier.trim().toLowerCase();
-  if (!cleanId) {
-    return { ok: false, error: 'กรุณากรอกชื่อผู้ใช้หรืออีเมล' };
-  }
-  if (!password) {
-    return { ok: false, error: 'กรุณากรอกรหัสผ่าน' };
-  }
+export async function loginUser({ identifier, password }) {
+  return postAuthJSON('/api/login', {
+    identifier,
+    password,
+  });
+}
 
-  const users = getStoredUsers();
-  const found = users.find(
-    (u) => u.username.toLowerCase() === cleanId || u.email.toLowerCase() === cleanId
-  );
+async function postResetJSON(url, payload) {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
 
-  if (!found) {
-    return { ok: false, error: 'ไม่พบบัญชีผู้ใช้หรืออีเมลนี้ในระบบ' };
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok) {
+      return {
+        ok: false,
+        error: data?.error || 'ไม่สามารถดำเนินการรีเซ็ตรหัสผ่านได้',
+      };
+    }
+
+    return data;
+  } catch {
+    return {
+      ok: false,
+      error: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณารันคำสั่ง npm run dev:all',
+    };
   }
-  if (found.password !== password) {
-    return { ok: false, error: 'รหัสผ่านไม่ถูกต้อง' };
-  }
+}
 
-  const publicUser = {
-    id: found.id,
-    username: found.username,
-    email: found.email,
-  };
-  safeWriteJSON(SESSION_KEY, publicUser);
+export async function requestPasswordReset({ identifier }) {
+  return postResetJSON('/api/forgot-password', { identifier });
+}
 
-  return { ok: true, user: publicUser };
+export async function confirmPasswordReset({
+  identifier,
+  code,
+  newPassword,
+  confirmPassword,
+}) {
+  return postResetJSON('/api/reset-password', {
+    identifier,
+    code,
+    newPassword,
+    confirmPassword,
+  });
 }
 
 export function logoutUser() {
