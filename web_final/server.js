@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import db from './database/db.js';
+import { rowToGame, seedGamesIfEmpty } from './database/gamesRepo.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -51,9 +52,23 @@ function ensureDemoUser() {
 }
 
 ensureDemoUser();
+seedGamesIfEmpty();
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
+});
+
+app.get('/api/games', (_req, res) => {
+  const rows = db.prepare('SELECT * FROM games ORDER BY sort_order ASC, title ASC').all();
+  res.json({ ok: true, games: rows.map(rowToGame) });
+});
+
+app.get('/api/games/:id', (req, res) => {
+  const row = db.prepare('SELECT * FROM games WHERE id = ?').get(req.params.id);
+  if (!row) {
+    return res.status(404).json({ ok: false, error: 'ไม่พบเกมที่ต้องการ' });
+  }
+  return res.json({ ok: true, game: rowToGame(row) });
 });
 
 app.get('/api/users', (_req, res) => {

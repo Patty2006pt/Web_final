@@ -21,6 +21,7 @@ import {
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+  const [games, setGames] = useState(GAMES);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
   const [priceFilter, setPriceFilter] = useState('all');
@@ -37,6 +38,23 @@ export default function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/games')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.ok && Array.isArray(data.games) && data.games.length > 0) {
+          setGames(data.games);
+        }
+      })
+      .catch(() => {
+        // Fallback to bundled GAMES if API server is not running
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!toastMsg) return undefined;
@@ -78,7 +96,7 @@ export default function App() {
   };
 
   const handleAddToCart = (gameId) => {
-    const target = GAMES.find((g) => g.id === gameId);
+    const target = games.find((g) => g.id === gameId);
     if (!target) return;
 
     if (cartIds.includes(gameId)) {
@@ -97,7 +115,7 @@ export default function App() {
   };
 
   const handleToggleWishlist = (gameId) => {
-    const target = GAMES.find((g) => g.id === gameId);
+    const target = games.find((g) => g.id === gameId);
     if (!target) return;
 
     setWishlistIds((prev) => {
@@ -123,11 +141,11 @@ export default function App() {
     setCheckoutSuccess(true);
   };
 
-  const featuredGames = useMemo(() => GAMES.filter((g) => g.featured), []);
-  const specialOfferGames = useMemo(() => GAMES.filter((g) => g.specialOffer), []);
+  const featuredGames = useMemo(() => games.filter((g) => g.featured), [games]);
+  const specialOfferGames = useMemo(() => games.filter((g) => g.specialOffer), [games]);
   const cartGames = useMemo(
-    () => cartIds.map((id) => GAMES.find((g) => g.id === id)).filter(Boolean),
-    [cartIds]
+    () => cartIds.map((id) => games.find((g) => g.id === id)).filter(Boolean),
+    [cartIds, games]
   );
 
   const filteredGames = useMemo(() => {
@@ -138,7 +156,7 @@ export default function App() {
       priceFilter !== 'all' ||
       showWishlistOnly;
 
-    return GAMES.filter((game) => {
+    return games.filter((game) => {
       if (!hasCustomFilter && !game.tabs.includes(activeTab)) {
         return false;
       }
@@ -171,7 +189,7 @@ export default function App() {
 
       return true;
     });
-  }, [activeTab, activeCategory, priceFilter, searchQuery, showWishlistOnly, wishlistIds]);
+  }, [games, activeTab, activeCategory, priceFilter, searchQuery, showWishlistOnly, wishlistIds]);
 
   const activeCategoryLabel =
     STORE_CATEGORIES.find((c) => c.id === activeCategory)?.label || 'ทั้งหมด';

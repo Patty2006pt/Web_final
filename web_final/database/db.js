@@ -24,6 +24,34 @@ db.exec(`
     used INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
+
+  CREATE TABLE IF NOT EXISTS games (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    tagline TEXT NOT NULL,
+    description TEXT NOT NULL,
+    price_thb INTEGER NOT NULL DEFAULT 0,
+    discount_percent INTEGER NOT NULL DEFAULT 0,
+    is_free INTEGER NOT NULL DEFAULT 0,
+    cover_image TEXT NOT NULL,
+    screenshots_json TEXT NOT NULL,
+    categories_json TEXT NOT NULL,
+    tags_json TEXT NOT NULL,
+    platforms_json TEXT NOT NULL,
+    review_score TEXT NOT NULL,
+    review_percent INTEGER NOT NULL DEFAULT 0,
+    review_count TEXT NOT NULL,
+    release_date TEXT NOT NULL,
+    developer TEXT NOT NULL,
+    featured INTEGER NOT NULL DEFAULT 0,
+    special_offer INTEGER NOT NULL DEFAULT 0,
+    offer_label TEXT,
+    offer_ends_in TEXT,
+    is_upcoming INTEGER NOT NULL DEFAULT 0,
+    tabs_json TEXT NOT NULL,
+    specs_json TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0
+  );
 `);
 
 export default db;
