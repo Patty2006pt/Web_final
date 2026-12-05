@@ -2,6 +2,9 @@ import { CartIcon, ComsueLogo, HeartIcon, LogOutIcon } from './Icons';
 
 export default function GlobalHeader({
   currentUser,
+  activeView,
+  onChangeView,
+  ownedCount,
   cartCount,
   wishlistCount,
   onOpenCart,
@@ -19,7 +22,10 @@ export default function GlobalHeader({
           <button
             type="button"
             className="brand-logo"
-            onClick={onResetFilters}
+            onClick={() => {
+              onChangeView('store');
+              onResetFilters();
+            }}
             aria-label="กลับหน้าหลัก Comsue Gaming"
           >
             <ComsueLogo size={36} />
@@ -30,22 +36,51 @@ export default function GlobalHeader({
           </button>
 
           <nav className="global-nav" aria-label="เมนูหลัก">
-            <a href="#store-top" className="global-nav-link is-active" onClick={onResetFilters}>
+            <button
+              type="button"
+              className={`global-nav-link ${activeView === 'store' ? 'is-active' : ''}`}
+              onClick={() => {
+                onChangeView('store');
+                onResetFilters();
+              }}
+            >
               ร้านค้า
-            </a>
-            <a href="#special-offers" className="global-nav-link">
+            </button>
+            <button
+              type="button"
+              className={`global-nav-link ${activeView === 'library' ? 'is-active' : ''}`}
+              onClick={() => onChangeView('library')}
+            >
+              คลังเกมของฉัน
+              {ownedCount > 0 && <span className="nav-count-pill">{ownedCount}</span>}
+            </button>
+            <a
+              href="#special-offers"
+              className="global-nav-link"
+              onClick={() => onChangeView('store')}
+            >
               ดีลลดราคา
             </a>
-            <a href="#browse-categories" className="global-nav-link">
+            <a
+              href="#browse-categories"
+              className="global-nav-link"
+              onClick={() => onChangeView('store')}
+            >
               หมวดหมู่
-            </a>
-            <a href="#game-catalog" className="global-nav-link">
-              อันดับเกม
             </a>
           </nav>
         </div>
 
         <div className="header-actions">
+          <button
+            type="button"
+            className={`header-pill-btn header-library-pill ${activeView === 'library' ? 'is-active' : ''}`}
+            onClick={() => onChangeView(activeView === 'library' ? 'store' : 'library')}
+            title="ดูคลังเกมที่ชำระเงินแล้ว"
+          >
+            <span>คลังเกม</span>
+            <span className="pill-badge">{ownedCount}</span>
+          </button>
           <button
             type="button"
             className={`header-pill-btn ${showWishlistOnly ? 'is-active' : ''}`}

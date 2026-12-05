@@ -8,6 +8,8 @@ import FeaturedCarousel from './components/FeaturedCarousel';
 import GameDetailModal from './components/GameDetailModal';
 import GlobalHeader from './components/GlobalHeader';
 import { ComsueLogo } from './components/Icons';
+import LibraryView from './components/LibraryView';
+import PaymentSuccessModal from './components/PaymentSuccessModal';
 import SpecialOffersSection from './components/SpecialOffersSection';
 import StoreSubNav from './components/StoreSubNav';
 import TabbedGamesSection from './components/TabbedGamesSection';
@@ -21,6 +23,7 @@ import {
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+  const [activeView, setActiveView] = useState('store'); // 'store' | 'library'
   const [games, setGames] = useState(GAMES);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
@@ -37,7 +40,22 @@ export default function App() {
   const [selectedGame, setSelectedGame] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
-  const [toastMsg, setToastMsg] = useState('');
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
+  const [lastOrderId, setLastOrderId] = useState(null);
+  const [ownedGameIds, setOwnedGameIds] = useState([]);
+  const [libraryGames, setLibraryGames] = useState([]);
+  const [paidOrders, setPaidOrders] = useState([]);
+  const [libraryRefreshKey, setLibraryRefreshKey] = useState(0);
+  const [paymentReceipt, setPaymentReceipt] = useState(null);
+  const [pendingSessionId, setPendingSessionId] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('checkout') === 'success' ? params.get('session_id') || '' : '';
+  });
+  const [toastMsg, setToastMsg] = useState(() => {
+    const status = new URLSearchParams(window.location.search).get('checkout');
+    return status === 'cancelled' ? 'ยกเลิกการชำระเงินแล้ว เกมยังอยู่ในตะกร้าสินค้า' : '';
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -68,6 +86,80 @@ export default function App() {
     }
   }, [currentUser?.id, cartIds, wishlistIds]);
 
+  useEffect(() => {
+    if (!currentUser?.id) return undefined;
+    let cancelled = false;
+    fetch(`/api/library/${currentUser.id}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.ok) {
+          setOwnedGameIds(data.ownedGameIds || []);
+          setLibraryGames(data.libraryGames || []);
+          setPaidOrders(data.orders || []);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.id, libraryRefreshKey]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('checkout') === 'cancelled') {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!currentUser?.id || !pendingSessionId) return undefined;
+
+    let cancelled = false;
+    fetch('/api/checkout/verify-session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: pendingSessionId }),
+    })
+      .then((res) => res.json().catch(() => null))
+      .then((data) => {
+        if (cancelled) return;
+        window.history.replaceState({}, '', window.location.pathname);
+        setPendingSessionId('');
+        if (data?.ok) {
+          setOwnedGameIds(data.ownedGameIds || []);
+          setLibraryRefreshKey((k) => k + 1);
+          setCartIds((prev) => prev.filter((id) => !(data.addedGameIds || []).includes(id)));
+          setLastOrderId(data.orderId || null);
+          setCheckoutError('');
+          setIsCartOpen(false);
+          setPaymentReceipt(
+            data.receipt || {
+              orderId: data.orderId,
+              totalTHB: data.totalTHB ?? 0,
+              paymentMethod: 'Stripe Checkout',
+              paidAt: new Date().toISOString(),
+              customerEmail: currentUser.email,
+              items: [],
+            }
+          );
+          setToastMsg('ชำระเงินผ่าน Stripe สำเร็จ! เพิ่มเกมเข้าคลังแล้ว');
+        } else {
+          setToastMsg(data?.error || 'ไม่สามารถยืนยันการชำระเงินได้');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          window.history.replaceState({}, '', window.location.pathname);
+          setPendingSessionId('');
+          setToastMsg('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์เพื่อตรวจสอบการชำระเงินได้');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.id, currentUser?.email, pendingSessionId]);
+
   const showToast = (msg) => {
     setToastMsg(msg);
   };
@@ -86,8 +178,12 @@ export default function App() {
   const handleLogout = () => {
     logoutUser();
     setCurrentUser(null);
+    setActiveView('store');
     setSelectedGame(null);
     setIsCartOpen(false);
+    setOwnedGameIds([]);
+    setLibraryGames([]);
+    setPaidOrders([]);
     setShowWishlistOnly(false);
     setSearchQuery('');
     setActiveCategory('all');
@@ -99,14 +195,21 @@ export default function App() {
     const target = games.find((g) => g.id === gameId);
     if (!target) return;
 
+    if (ownedGameIds.includes(gameId)) {
+      showToast(`คุณมีเกม "${target.title}" อยู่ในคลังเกมแล้ว`);
+      return;
+    }
+
     if (cartIds.includes(gameId)) {
       setCheckoutSuccess(false);
+      setCheckoutError('');
       setIsCartOpen(true);
       return;
     }
 
     setCartIds((prev) => [...prev, gameId]);
     setCheckoutSuccess(false);
+    setCheckoutError('');
     showToast(`เพิ่ม "${target.title}" ลงตะกร้าแล้ว`);
   };
 
@@ -136,9 +239,51 @@ export default function App() {
     setShowWishlistOnly(false);
   };
 
-  const handleCheckout = () => {
-    setCartIds([]);
-    setCheckoutSuccess(true);
+  const handleCheckout = async () => {
+    if (!currentUser?.id || cartIds.length === 0 || isCheckingOut) return;
+    setIsCheckingOut(true);
+    setCheckoutError('');
+
+    try {
+      const res = await fetch('/api/checkout/create-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: currentUser.id,
+          gameIds: cartIds,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok || !data?.ok) {
+        setCheckoutError(data?.error || 'ไม่สามารถเริ่มการชำระเงินผ่าน Stripe ได้');
+        setIsCheckingOut(false);
+        return;
+      }
+
+      if (data.freeClaimed) {
+        setCartIds([]);
+        setOwnedGameIds(data.ownedGameIds || []);
+        setLibraryRefreshKey((k) => k + 1);
+        setLastOrderId(data.orderId || null);
+        setIsCartOpen(false);
+        setIsCheckingOut(false);
+        setPaymentReceipt(data.receipt || null);
+        showToast('รับเกมฟรีเข้าคลังเกมเรียบร้อยแล้ว!');
+        return;
+      }
+
+      if (data.url) {
+        window.location.href = data.url;
+        return;
+      }
+
+      setCheckoutError('ไม่ได้รับลิงก์หน้าชำระเงินจาก Stripe');
+      setIsCheckingOut(false);
+    } catch {
+      setCheckoutError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณารัน npm run dev:all');
+      setIsCheckingOut(false);
+    }
   };
 
   const featuredGames = useMemo(() => games.filter((g) => g.featured), [games]);
@@ -202,6 +347,9 @@ export default function App() {
     <div className="app-wrapper">
       <GlobalHeader
         currentUser={currentUser}
+        activeView={activeView}
+        onChangeView={setActiveView}
+        ownedCount={ownedGameIds.length}
         cartCount={cartIds.length}
         wishlistCount={wishlistIds.length}
         onOpenCart={() => {
@@ -211,6 +359,7 @@ export default function App() {
         onResetFilters={handleResetFilters}
         showWishlistOnly={showWishlistOnly}
         onToggleWishlistFilter={() => {
+          setActiveView('store');
           setShowWishlistOnly((prev) => !prev);
           const el = document.getElementById('game-catalog');
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -218,68 +367,83 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <StoreSubNav
-        searchQuery={searchQuery}
-        onSearchChange={(val) => {
-          setSearchQuery(val);
-        }}
-        onSelectTab={setActiveTab}
-        onSelectPriceFilter={setPriceFilter}
-      />
-
-      <div className="store-shell">
-        <CategorySidebar
-          activeCategory={activeCategory}
-          onSelectCategory={setActiveCategory}
-          priceFilter={priceFilter}
-          onSelectPriceFilter={setPriceFilter}
-          onResetFilters={handleResetFilters}
-        />
-
-        <main className="store-main">
-          <FeaturedCarousel
-            games={featuredGames}
-            cartIds={cartIds}
-            wishlistIds={wishlistIds}
-            onAddToCart={handleAddToCart}
-            onToggleWishlist={handleToggleWishlist}
+      {activeView === 'library' ? (
+        <div className="library-shell">
+          <LibraryView
+            username={currentUser.username}
+            libraryGames={libraryGames}
+            orders={paidOrders}
             onSelectGame={setSelectedGame}
+            onBackToStore={() => setActiveView('store')}
+            onPlayGame={(game) => showToast(`กำลังเตรียมดาวน์โหลดและเปิดเกม "${game.title}"...`)}
           />
-
-          <SpecialOffersSection
-            games={specialOfferGames}
-            cartIds={cartIds}
-            wishlistIds={wishlistIds}
-            onAddToCart={handleAddToCart}
-            onToggleWishlist={handleToggleWishlist}
-            onSelectGame={setSelectedGame}
-          />
-
-          <CategoryBrowser
-            activeCategory={activeCategory}
-            onSelectCategory={setActiveCategory}
-          />
-
-          <TabbedGamesSection
-            games={filteredGames}
-            activeTab={activeTab}
-            onSelectTab={(tabId) => {
-              setActiveTab(tabId);
-              if (tabId === 'free') setPriceFilter('all');
-            }}
-            activeCategoryLabel={activeCategoryLabel}
+        </div>
+      ) : (
+        <>
+          <StoreSubNav
             searchQuery={searchQuery}
-            priceFilter={priceFilter}
-            showWishlistOnly={showWishlistOnly}
-            onResetFilters={handleResetFilters}
-            cartIds={cartIds}
-            wishlistIds={wishlistIds}
-            onAddToCart={handleAddToCart}
-            onToggleWishlist={handleToggleWishlist}
-            onSelectGame={setSelectedGame}
+            onSearchChange={(val) => {
+              setSearchQuery(val);
+            }}
+            onSelectTab={setActiveTab}
+            onSelectPriceFilter={setPriceFilter}
           />
-        </main>
-      </div>
+
+          <div className="store-shell">
+            <CategorySidebar
+              activeCategory={activeCategory}
+              onSelectCategory={setActiveCategory}
+              priceFilter={priceFilter}
+              onSelectPriceFilter={setPriceFilter}
+              onResetFilters={handleResetFilters}
+            />
+
+            <main className="store-main">
+              <FeaturedCarousel
+                games={featuredGames}
+                cartIds={cartIds}
+                wishlistIds={wishlistIds}
+                onAddToCart={handleAddToCart}
+                onToggleWishlist={handleToggleWishlist}
+                onSelectGame={setSelectedGame}
+              />
+
+              <SpecialOffersSection
+                games={specialOfferGames}
+                cartIds={cartIds}
+                wishlistIds={wishlistIds}
+                onAddToCart={handleAddToCart}
+                onToggleWishlist={handleToggleWishlist}
+                onSelectGame={setSelectedGame}
+              />
+
+              <CategoryBrowser
+                activeCategory={activeCategory}
+                onSelectCategory={setActiveCategory}
+              />
+
+              <TabbedGamesSection
+                games={filteredGames}
+                activeTab={activeTab}
+                onSelectTab={(tabId) => {
+                  setActiveTab(tabId);
+                  if (tabId === 'free') setPriceFilter('all');
+                }}
+                activeCategoryLabel={activeCategoryLabel}
+                searchQuery={searchQuery}
+                priceFilter={priceFilter}
+                showWishlistOnly={showWishlistOnly}
+                onResetFilters={handleResetFilters}
+                cartIds={cartIds}
+                wishlistIds={wishlistIds}
+                onAddToCart={handleAddToCart}
+                onToggleWishlist={handleToggleWishlist}
+                onSelectGame={setSelectedGame}
+              />
+            </main>
+          </div>
+        </>
+      )}
 
       <footer className="store-footer">
         <div className="store-footer-inner">
@@ -312,11 +476,31 @@ export default function App() {
       <CartDrawer
         isOpen={isCartOpen}
         items={cartGames}
-        onClose={() => setIsCartOpen(false)}
+        onClose={() => {
+          setIsCartOpen(false);
+          setCheckoutError('');
+        }}
         onRemoveItem={handleRemoveFromCart}
-        onClearCart={() => setCartIds([])}
+        onClearCart={() => {
+          setCartIds([]);
+          setCheckoutError('');
+        }}
         onCheckout={handleCheckout}
         checkoutSuccess={checkoutSuccess}
+        isCheckingOut={isCheckingOut}
+        checkoutError={checkoutError}
+        lastOrderId={lastOrderId}
+      />
+
+      <PaymentSuccessModal
+        isVerifying={Boolean(pendingSessionId)}
+        receipt={paymentReceipt}
+        username={currentUser.username}
+        onClose={() => setPaymentReceipt(null)}
+        onGoToLibrary={() => {
+          setPaymentReceipt(null);
+          setActiveView('library');
+        }}
       />
 
       {toastMsg && (

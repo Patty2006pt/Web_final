@@ -2057,6 +2057,7 @@
   color: #fecaca;
   font-size: 0.86rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .auth-success-box {
@@ -2407,6 +2408,511 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+/* ==================== Payment Success Modal ==================== */
+.payment-modal-backdrop {
+  z-index: 75;
+}
+
+.payment-success-card {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 28px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(160deg, #1e3348 0%, #131d29 100%);
+  border: 1px solid rgba(190, 238, 17, 0.32);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.68), 0 0 42px rgba(117, 176, 34, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.payment-verifying-state {
+  padding: 32px 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.payment-verifying-state h2 {
+  margin: 0;
+  font-size: 1.24rem;
+  color: #ffffff;
+}
+
+.payment-verifying-state p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #a9bfd3;
+}
+
+.payment-spinner {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 4px solid rgba(102, 192, 244, 0.22);
+  border-top-color: var(--steam-blue);
+  animation: paymentSpin 0.85s linear infinite;
+}
+
+@keyframes paymentSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.payment-success-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.payment-success-ring {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(142, 214, 41, 0.28) 0%, rgba(76, 107, 34, 0.18) 100%);
+  border: 2px solid rgba(190, 238, 17, 0.55);
+  color: var(--steam-discount-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.payment-order-pill {
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(117, 176, 34, 0.22);
+  border: 1px solid rgba(190, 238, 17, 0.42);
+  color: #e6ffad;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.payment-success-hero h2 {
+  margin: 2px 0 0;
+  font-size: 1.52rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.payment-success-hero p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #b7cce0;
+  max-width: 420px;
+}
+
+.payment-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: rgba(14, 22, 32, 0.72);
+  border: 1px solid rgba(102, 192, 244, 0.16);
+}
+
+.payment-meta-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.payment-meta-grid span {
+  font-size: 0.74rem;
+  color: var(--steam-text-muted);
+}
+
+.payment-meta-grid strong {
+  font-size: 0.82rem;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.payment-items-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.payment-items-box h3 {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--steam-blue);
+}
+
+.payment-items-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.payment-item-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px 8px 8px;
+  border-radius: var(--radius-md);
+  background: rgba(18, 29, 42, 0.82);
+  border: 1px solid rgba(102, 192, 244, 0.14);
+}
+
+.payment-item-thumb {
+  width: 78px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.payment-item-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.payment-item-info strong {
+  font-size: 0.9rem;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.payment-owned-tag {
+  font-size: 0.74rem;
+  color: var(--steam-discount-text);
+  font-weight: 600;
+}
+
+.payment-item-price {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.payment-total-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(13, 21, 31, 0.86);
+  border: 1px solid rgba(102, 192, 244, 0.22);
+  font-size: 0.96rem;
+}
+
+.payment-total-bar strong {
+  font-size: 1.24rem;
+  color: var(--steam-discount-text);
+}
+
+.payment-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.payment-done-btn {
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+}
+
+/* ==================== Library View (Paid Games) ==================== */
+.nav-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(117, 176, 34, 0.28);
+  color: var(--steam-discount-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.header-library-pill {
+  background: rgba(26, 159, 255, 0.16);
+  border-color: rgba(102, 192, 244, 0.35);
+  color: #dff2ff;
+}
+
+.header-library-pill.is-active {
+  background: rgba(26, 159, 255, 0.32);
+  border-color: var(--steam-blue);
+  color: #ffffff;
+}
+
+.library-shell {
+  max-width: 1320px;
+  width: 100%;
+  margin: 26px auto 0;
+  padding: 0 24px 64px;
+  flex: 1;
+}
+
+.library-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.library-hero-card {
+  padding: 26px 28px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, rgba(39, 72, 104, 0.92) 0%, rgba(20, 32, 46, 0.96) 100%);
+  border: 1px solid rgba(102, 192, 244, 0.24);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.library-kicker {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--steam-blue);
+  margin-bottom: 6px;
+}
+
+.library-hero-left h1 {
+  margin: 0 0 6px;
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.library-hero-left p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #b4c8dc;
+}
+
+.library-hero-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.library-stat-pill {
+  padding: 10px 18px;
+  border-radius: var(--radius-lg);
+  background: rgba(14, 22, 32, 0.72);
+  border: 1px solid rgba(102, 192, 244, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 92px;
+}
+
+.library-stat-pill strong {
+  font-size: 1.25rem;
+  color: var(--steam-discount-text);
+  line-height: 1.1;
+}
+
+.library-stat-pill span {
+  font-size: 0.74rem;
+  color: var(--steam-text-muted);
+}
+
+.library-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.library-games-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.library-game-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: linear-gradient(165deg, #21374d 0%, #15212f 100%);
+  border: 1px solid var(--steam-border);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.library-game-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--steam-border-hover);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.library-game-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  cursor: pointer;
+  background: #0e1722;
+}
+
+.library-game-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.library-game-card:hover .library-game-media img {
+  transform: scale(1.04);
+}
+
+.library-owned-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(76, 107, 34, 0.9);
+  color: var(--steam-discount-text);
+  font-size: 0.74rem;
+  font-weight: 800;
+  backdrop-filter: blur(6px);
+}
+
+.library-game-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.library-game-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.library-game-head h3 {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.library-game-head h3:hover {
+  color: var(--steam-blue);
+}
+
+.library-game-dev {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #9cb4c9;
+}
+
+.library-purchased-at {
+  margin: 0 0 8px;
+  font-size: 0.76rem;
+  color: var(--steam-text-muted);
+}
+
+.library-card-actions {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.library-play-btn {
+  flex: 1;
+  padding: 9px 14px;
+}
+
+.orders-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.order-history-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg);
+  background: rgba(22, 34, 48, 0.88);
+  border: 1px solid rgba(102, 192, 244, 0.16);
+}
+
+.order-history-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.order-history-left strong {
+  display: block;
+  color: #ffffff;
+  font-size: 0.94rem;
+}
+
+.order-history-left p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--steam-text-muted);
+}
+
+.order-history-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.order-paid-badge {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(117, 176, 34, 0.22);
+  color: var(--steam-discount-text);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.order-total-price {
+  font-size: 1.05rem;
+  color: #ffffff;
+}
+
 /* ==================== Responsive Breakpoints ==================== */
 @media (max-width: 1120px) {
   .store-shell {
@@ -2434,6 +2940,10 @@
 
 @media (max-width: 900px) {
   .offers-bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .library-games-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -2479,7 +2989,18 @@
     display: none;
   }
 
-  .auth-two-cols {
+  .library-shell {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .library-games-grid,
+  .payment-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-two-cols,
+  .payment-meta-grid {
     grid-template-columns: 1fr;
   }
 

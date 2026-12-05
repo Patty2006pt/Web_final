@@ -9,6 +9,9 @@ export default function CartDrawer({
   onClearCart,
   onCheckout,
   checkoutSuccess,
+  isCheckingOut,
+  checkoutError,
+  lastOrderId,
 }) {
   if (!isOpen) return null;
 
@@ -36,8 +39,11 @@ export default function CartDrawer({
               <div className="success-icon-circle">
                 <CheckCircleIcon size={34} />
               </div>
-              <h3>สั่งซื้อเกมเรียบร้อยแล้ว!</h3>
-              <p>เกมทั้งหมดถูกเพิ่มเข้าสู่คลังเกมจำลองของคุณใน Comsue Gaming แล้ว</p>
+              <h3>ชำระเงินเรียบร้อยแล้ว!</h3>
+              {lastOrderId && (
+                <span className="tag-pill">เลขคำสั่งซื้อ #CG-{lastOrderId}</span>
+              )}
+              <p>เกมทั้งหมดถูกบันทึกเข้าสู่คลังเกมของคุณในฐานข้อมูล Comsue Gaming แล้ว</p>
               <button type="button" className="btn-steam-blue" onClick={onClose}>
                 เลือกดูเกมเพิ่มเติม
               </button>
@@ -70,6 +76,7 @@ export default function CartDrawer({
                       type="button"
                       className="cart-remove-btn"
                       onClick={() => onRemoveItem(game.id)}
+                      disabled={isCheckingOut}
                       aria-label={`ลบ ${game.title} ออกจากตะกร้า`}
                     >
                       <TrashIcon size={16} />
@@ -83,6 +90,12 @@ export default function CartDrawer({
 
         {!checkoutSuccess && items.length > 0 && (
           <div className="cart-drawer-footer">
+            {checkoutError && (
+              <div className="auth-error-box" role="alert">
+                {checkoutError}
+              </div>
+            )}
+
             <div className="cart-summary-rows">
               {totalSavings > 0 && (
                 <div className="cart-summary-line is-savings">
@@ -97,11 +110,25 @@ export default function CartDrawer({
             </div>
 
             <div className="cart-footer-actions">
-              <button type="button" className="btn-ghost-pill" onClick={onClearCart}>
+              <button
+                type="button"
+                className="btn-ghost-pill"
+                onClick={onClearCart}
+                disabled={isCheckingOut}
+              >
                 ล้างตะกร้า
               </button>
-              <button type="button" className="btn-steam-green cart-checkout-btn" onClick={onCheckout}>
-                ชำระเงิน ({finalTotal === 0 ? 'ฟรี' : formatTHB(finalTotal)})
+              <button
+                type="button"
+                className="btn-steam-green cart-checkout-btn"
+                onClick={onCheckout}
+                disabled={isCheckingOut}
+              >
+                {isCheckingOut
+                  ? 'กำลังไปหน้า Stripe...'
+                  : finalTotal === 0
+                    ? 'รับเกมฟรีเข้าคลัง'
+                    : `ชำระผ่าน Stripe (${formatTHB(finalTotal)})`}
               </button>
             </div>
           </div>

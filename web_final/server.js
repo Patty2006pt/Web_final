@@ -1,10 +1,36 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
+import Stripe from 'stripe';
 import db from './database/db.js';
 import { rowToGame, seedGamesIfEmpty } from './database/gamesRepo.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const envPath = path.join(__dirname, '.env');
+if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
+  process.loadEnvFile(envPath);
+}
+
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+
+function getStripeClient() {
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  if (!secretKey || secretKey.includes('replace_with_your')) {
+    return null;
+  }
+  return new Stripe(secretKey);
+}
+
+function calcFinalPriceTHB(gameRow) {
+  if (gameRow.is_free || gameRow.price_thb === 0) return 0;
+  if (!gameRow.discount_percent) return gameRow.price_thb;
+  return Math.round(gameRow.price_thb * (1 - gameRow.discount_percent / 100));
+}
 
 app.use(express.json());
 
@@ -315,6 +341,312 @@ app.post('/api/reset-password', (req, res) => {
     ok: true,
     message: 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่',
   });
+});
+
+app.get('/api/library/:userId', (req, res) => {
+  const userId = req.params.userId;
+  const rows = db
+    .prepare(
+      `SELECT g.*, ul.purchased_at
+       FROM user_library ul
+       JOIN games g ON g.id = ul.game_id
+       WHERE ul.user_id = ?
+       ORDER BY ul.purchased_at DESC`
+    )
+    .all(userId);
+
+  const orders = db
+    .prepare(
+      `SELECT o.id, o.total_thb, o.status, o.payment_method, o.created_at,
+              COUNT(oi.id) AS item_count
+       FROM orders o
+       LEFT JOIN order_items oi ON oi.order_id = o.id
+       WHERE o.user_id = ? AND o.status = 'paid'
+       GROUP BY o.id
+       ORDER BY o.id DESC`
+    )
+    .all(userId);
+
+  return res.json({
+    ok: true,
+    ownedGameIds: rows.map((r) => r.id),
+    libraryGames: rows.map((r) => ({
+      ...rowToGame(r),
+      purchasedAt: r.purchased_at,
+    })),
+    orders: orders.map((o) => ({
+      id: o.id,
+      totalTHB: o.total_thb,
+      status: o.status,
+      paymentMethod:
+        o.payment_method === 'free'
+          ? 'รับเกมฟรี'
+          : o.payment_method === 'promptpay'
+            ? 'PromptPay QR (Stripe)'
+            : 'บัตรเครดิต / เดบิต (Stripe)',
+      createdAt: o.created_at,
+      itemCount: o.item_count,
+    })),
+  });
+});
+
+app.post('/api/checkout/create-session', async (req, res) => {
+  const { userId, gameIds } = req.body || {};
+  const numericUserId = Number(userId);
+
+  if (!numericUserId || !Array.isArray(gameIds) || gameIds.length === 0) {
+    return res.status(400).json({ ok: false, error: 'กรุณาเลือกเกมในตะกร้าก่อนชำระเงิน' });
+  }
+
+  const user = db
+    .prepare('SELECT id, username, email FROM users WHERE id = ?')
+    .get(numericUserId);
+  if (!user) {
+    return res.status(404).json({ ok: false, error: 'ไม่พบบัญชีผู้ใช้งาน กรุณาเข้าสู่ระบบใหม่' });
+  }
+
+  const uniqueIds = [...new Set(gameIds.map((id) => String(id)))];
+  const placeholders = uniqueIds.map(() => '?').join(',');
+  const gameRows = db
+    .prepare(`SELECT * FROM games WHERE id IN (${placeholders})`)
+    .all(...uniqueIds);
+
+  if (gameRows.length === 0) {
+    return res.status(400).json({ ok: false, error: 'ไม่พบข้อมูลเกมในระบบ' });
+  }
+
+  const ownedSet = new Set(
+    db
+      .prepare('SELECT game_id FROM user_library WHERE user_id = ?')
+      .all(user.id)
+      .map((r) => r.game_id)
+  );
+
+  const itemsToBuy = gameRows.filter((g) => !ownedSet.has(g.id));
+  if (itemsToBuy.length === 0) {
+    return res.status(400).json({ ok: false, error: 'เกมทั้งหมดในตะกร้าอยู่ในคลังเกมของคุณแล้ว' });
+  }
+
+  const pricedItems = itemsToBuy.map((g) => ({
+    game: g,
+    finalPriceTHB: calcFinalPriceTHB(g),
+  }));
+  const totalTHB = pricedItems.reduce((sum, item) => sum + item.finalPriceTHB, 0);
+  const nowIso = new Date().toISOString();
+
+  // Free games only: grant directly into SQLite without Stripe
+  if (totalTHB === 0) {
+    const claimFree = db.transaction(() => {
+      const orderRes = db
+        .prepare(
+          'INSERT INTO orders (user_id, total_thb, status, payment_method, created_at) VALUES (?, 0, ?, ?, ?)'
+        )
+        .run(user.id, 'paid', 'free', nowIso);
+      const orderId = Number(orderRes.lastInsertRowid);
+
+      const insertItem = db.prepare(
+        'INSERT INTO order_items (order_id, game_id, price_paid_thb) VALUES (?, ?, 0)'
+      );
+      const insertLib = db.prepare(
+        'INSERT OR IGNORE INTO user_library (user_id, game_id, purchased_at) VALUES (?, ?, ?)'
+      );
+
+      for (const { game } of pricedItems) {
+        insertItem.run(orderId, game.id);
+        insertLib.run(user.id, game.id, nowIso);
+      }
+      return orderId;
+    });
+
+    const orderId = claimFree();
+    const updatedOwned = db
+      .prepare('SELECT game_id FROM user_library WHERE user_id = ?')
+      .all(user.id)
+      .map((r) => r.game_id);
+
+    return res.json({
+      ok: true,
+      freeClaimed: true,
+      orderId,
+      addedGameIds: pricedItems.map((i) => i.game.id),
+      ownedGameIds: updatedOwned,
+      receipt: {
+        orderId,
+        totalTHB: 0,
+        paymentMethod: 'รับเกมฟรี',
+        paidAt: nowIso,
+        customerEmail: user.email,
+        items: pricedItems.map(({ game }) => ({
+          id: game.id,
+          title: game.title,
+          coverImage: game.cover_image,
+          pricePaidTHB: 0,
+        })),
+      },
+    });
+  }
+
+  const stripe = getStripeClient();
+  if (!stripe) {
+    return res.status(503).json({
+      ok: false,
+      error: 'ยังไม่ได้ตั้งค่า STRIPE_SECRET_KEY ในไฟล์ web_final/.env (กรุณาใส่ sk_test_... แล้วรีสตาร์ตเซิร์ฟเวอร์)',
+    });
+  }
+
+  try {
+    const lineItems = pricedItems.map(({ game, finalPriceTHB }) => ({
+      quantity: 1,
+      price_data: {
+        currency: 'thb',
+        unit_amount: finalPriceTHB * 100,
+        product_data: {
+          name: game.title,
+          description: game.tagline,
+        },
+      },
+    }));
+
+    const session = await stripe.checkout.sessions.create({
+      mode: 'payment',
+      customer_email: user.email,
+      line_items: lineItems,
+      success_url: `${CLIENT_URL}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${CLIENT_URL}/?checkout=cancelled`,
+      metadata: {
+        userId: String(user.id),
+        gameIds: JSON.stringify(pricedItems.map((i) => i.game.id)),
+      },
+    });
+
+    const savePendingOrder = db.transaction(() => {
+      const orderRes = db
+        .prepare(
+          'INSERT INTO orders (user_id, stripe_session_id, total_thb, status, payment_method, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+        )
+        .run(user.id, session.id, totalTHB, 'pending', 'stripe_checkout', nowIso);
+      const orderId = Number(orderRes.lastInsertRowid);
+
+      const insertItem = db.prepare(
+        'INSERT INTO order_items (order_id, game_id, price_paid_thb) VALUES (?, ?, ?)'
+      );
+      for (const { game, finalPriceTHB } of pricedItems) {
+        insertItem.run(orderId, game.id, finalPriceTHB);
+      }
+      return orderId;
+    });
+
+    savePendingOrder();
+
+    return res.json({
+      ok: true,
+      url: session.url,
+      sessionId: session.id,
+    });
+  } catch (err) {
+    console.error('Stripe checkout create-session error:', err);
+    return res.status(500).json({
+      ok: false,
+      error: err?.message || 'ไม่สามารถสร้างหน้าชำระเงิน Stripe ได้',
+    });
+  }
+});
+
+app.post('/api/checkout/verify-session', async (req, res) => {
+  const { sessionId } = req.body || {};
+  if (!sessionId) {
+    return res.status(400).json({ ok: false, error: 'ไม่พบรหัสเซสชันการชำระเงิน' });
+  }
+
+  const stripe = getStripeClient();
+  if (!stripe) {
+    return res.status(503).json({
+      ok: false,
+      error: 'ยังไม่ได้ตั้งค่า STRIPE_SECRET_KEY ในไฟล์ web_final/.env',
+    });
+  }
+
+  try {
+    const session = await stripe.checkout.sessions.retrieve(String(sessionId));
+    if (session.payment_status !== 'paid') {
+      return res.status(400).json({
+        ok: false,
+        error: 'การชำระเงินยังไม่เสร็จสมบูรณ์',
+      });
+    }
+
+    const order = db
+      .prepare('SELECT id, user_id, total_thb, status, created_at FROM orders WHERE stripe_session_id = ?')
+      .get(session.id);
+
+    if (!order) {
+      return res.status(404).json({ ok: false, error: 'ไม่พบคำสั่งซื้อในฐานข้อมูล' });
+    }
+
+    const orderItems = db
+      .prepare(
+        `SELECT oi.game_id, oi.price_paid_thb, g.title, g.cover_image
+         FROM order_items oi
+         JOIN games g ON g.id = oi.game_id
+         WHERE oi.order_id = ?`
+      )
+      .all(order.id);
+    const nowIso = new Date().toISOString();
+    const rawMethod = session.payment_method_types?.[0] || 'card';
+    const paymentMethodLabel =
+      rawMethod === 'promptpay' ? 'PromptPay QR (Stripe)' : 'บัตรเครดิต / เดบิต (Stripe)';
+
+    const finalizeOrder = db.transaction(() => {
+      db.prepare('UPDATE orders SET status = ?, payment_method = ? WHERE id = ?').run(
+        'paid',
+        rawMethod,
+        order.id
+      );
+
+      const insertLib = db.prepare(
+        'INSERT OR IGNORE INTO user_library (user_id, game_id, purchased_at) VALUES (?, ?, ?)'
+      );
+      for (const item of orderItems) {
+        insertLib.run(order.user_id, item.game_id, nowIso);
+      }
+    });
+
+    finalizeOrder();
+
+    const ownedGameIds = db
+      .prepare('SELECT game_id FROM user_library WHERE user_id = ?')
+      .all(order.user_id)
+      .map((r) => r.game_id);
+
+    const userRow = db.prepare('SELECT email FROM users WHERE id = ?').get(order.user_id);
+
+    return res.json({
+      ok: true,
+      orderId: order.id,
+      totalTHB: order.total_thb,
+      addedGameIds: orderItems.map((i) => i.game_id),
+      ownedGameIds,
+      receipt: {
+        orderId: order.id,
+        totalTHB: order.total_thb,
+        paymentMethod: paymentMethodLabel,
+        paidAt: nowIso,
+        customerEmail: session.customer_details?.email || userRow?.email || '',
+        items: orderItems.map((i) => ({
+          id: i.game_id,
+          title: i.title,
+          coverImage: i.cover_image,
+          pricePaidTHB: i.price_paid_thb,
+        })),
+      },
+    });
+  } catch (err) {
+    console.error('Stripe verify-session error:', err);
+    return res.status(500).json({
+      ok: false,
+      error: err?.message || 'ไม่สามารถตรวจสอบผลการชำระเงินกับ Stripe ได้',
+    });
+  }
 });
 
 app.listen(PORT, () => {
