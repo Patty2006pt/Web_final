@@ -3060,6 +3060,20 @@
   box-sizing: border-box;
 }
 
+.user-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+}
+
+.user-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .steam-profile-header {
   display: flex;
   align-items: center;
@@ -3067,20 +3081,105 @@
   padding: 30px;
   background: linear-gradient(120deg, #1b2838, #253b50);
   border: 1px solid #30475c;
-  border-radius: 8px;
+  border-radius: var(--radius-xl);
   margin-bottom: 30px;
 }
 
+.steam-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
 .steam-avatar {
+  position: relative;
   width: 110px;
   height: 110px;
   background: #2a475e;
   border: 3px solid #66c0f4;
+  border-radius: 24px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 55px;
+  font-size: 52px;
   color: #c7d5e0;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.steam-avatar:hover {
+  transform: scale(1.03);
+  border-color: #ffffff;
+}
+
+.steam-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.steam-avatar-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(13, 22, 34, 0.62);
+  color: #ffffff;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.steam-avatar:hover .steam-avatar-overlay {
+  opacity: 1;
+}
+
+.visually-hidden-input {
+  display: none;
+}
+
+.profile-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.avatar-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(102, 192, 244, 0.16);
+  border: 1px solid rgba(102, 192, 244, 0.38);
+  color: #dff2ff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.avatar-upload-btn:hover {
+  background: var(--steam-blue-bright);
+  border-color: var(--steam-blue-bright);
+  color: #ffffff;
+}
+
+.avatar-remove-btn {
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.avatar-remove-btn:hover {
+  background: rgba(239, 68, 68, 0.28);
+  color: #ffffff;
 }
 
 .profile-label {
@@ -3117,7 +3216,7 @@
 .steam-section {
   background: #1b2838;
   padding: 25px;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   margin-bottom: 25px;
 }
 
@@ -3156,7 +3255,7 @@
   color: #ffffff;
   border: none;
   padding: 9px 22px;
-  border-radius: 3px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -3175,7 +3274,7 @@
   background: #16202d;
   text-align: center;
   padding: 25px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
 .steam-stat-card i {
@@ -3204,7 +3303,7 @@
 .steam-profile-footer button {
   padding: 11px 20px;
   border: none;
-  border-radius: 3px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 

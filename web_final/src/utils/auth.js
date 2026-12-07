@@ -26,6 +26,7 @@ export function getCurrentUser() {
     id: session.id,
     username: session.username,
     email: session.email || '',
+    avatar: session.avatar || '',
   };
 }
 
@@ -203,34 +204,57 @@ export async function updateEmail({userId, newEmail, currentPassword}) {
   
 }
 
-export async function updatePassword({userId, currentPassword, newPassword}) {
-  try{
+export async function updatePassword({ userId, currentPassword, newPassword }) {
+  try {
     const res = await fetch(`/api/profile/${userId}/password`, {
-      method: "PUT",
-      headers: {"Content-Type": "application/json"},
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        newPassword, currentPassword
-      })
-    })
-    const data = await res.json()
-    if(!res.ok || !data?.ok){
+        newPassword,
+        currentPassword,
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok) {
       return {
         ok: false,
-        error: data?.error || "ไม่สามารถเปลี่ยน Password ได้"
-      }
+        error: data?.error || 'ไม่สามารถเปลี่ยน Password ได้',
+      };
     }
     return {
       ok: true,
-      user: data.user
-    }
-  } catch{
-    return{
+      user: data.user,
+    };
+  } catch {
+    return {
       ok: false,
-      error: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้"
-    }
-    
+      error: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้',
+    };
   }
-  
+}
+
+export async function updateAvatar({ userId, avatar }) {
+  try {
+    const res = await fetch(`/api/profile/${userId}/avatar`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ avatar }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok) {
+      return {
+        ok: false,
+        error: data?.error || 'ไม่สามารถอัปเดตรูปโปรไฟล์ได้',
+      };
+    }
+    safeWriteJSON(SESSION_KEY, data.user);
+    return { ok: true, user: data.user };
+  } catch {
+    return {
+      ok: false,
+      error: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้',
+    };
+  }
 }
 
 

@@ -24,6 +24,7 @@ export default function GlobalHeader({
             type="button"
             className="brand-logo"
             onClick={() => {
+              setCurrentPage('home');
               onChangeView('store');
               onResetFilters();
             }}
@@ -41,6 +42,7 @@ export default function GlobalHeader({
               type="button"
               className={`global-nav-link ${activeView === 'store' ? 'is-active' : ''}`}
               onClick={() => {
+                setCurrentPage('home');
                 onChangeView('store');
                 onResetFilters();
               }}
@@ -50,7 +52,10 @@ export default function GlobalHeader({
             <button
               type="button"
               className={`global-nav-link ${activeView === 'library' ? 'is-active' : ''}`}
-              onClick={() => onChangeView('library')}
+              onClick={() => {
+                setCurrentPage('home');
+                onChangeView('library');
+              }}
             >
               คลังเกมของฉัน
               {ownedCount > 0 && <span className="nav-count-pill">{ownedCount}</span>}
@@ -58,14 +63,20 @@ export default function GlobalHeader({
             <a
               href="#special-offers"
               className="global-nav-link"
-              onClick={() => onChangeView('store')}
+              onClick={() => {
+                setCurrentPage('home');
+                onChangeView('store');
+              }}
             >
               ดีลลดราคา
             </a>
             <a
               href="#browse-categories"
               className="global-nav-link"
-              onClick={() => onChangeView('store')}
+              onClick={() => {
+                setCurrentPage('home');
+                onChangeView('store');
+              }}
             >
               หมวดหมู่
             </a>
@@ -76,7 +87,10 @@ export default function GlobalHeader({
           <button
             type="button"
             className={`header-pill-btn header-library-pill ${activeView === 'library' ? 'is-active' : ''}`}
-            onClick={() => onChangeView(activeView === 'library' ? 'store' : 'library')}
+            onClick={() => {
+              setCurrentPage('home');
+              onChangeView(activeView === 'library' ? 'store' : 'library');
+            }}
             title="ดูคลังเกมที่ชำระเงินแล้ว"
           >
             <span>คลังเกม</span>
@@ -104,8 +118,22 @@ export default function GlobalHeader({
           </button>
 
           <div className="user-chip" title={currentUser?.email || 'บัญชีผู้เล่น'}>
-            <button type="button" onClick={() => setCurrentPage("profile")}>
-              <span className="user-avatar">{initials}</span>
+            <button
+              type="button"
+              className="user-chip-btn"
+              onClick={() => setCurrentPage('profile')}
+            >
+              <span className="user-avatar">
+                {currentUser?.avatar ? (
+                  <img
+                    src={currentUser.avatar}
+                    alt={currentUser.username}
+                    className="user-avatar-img"
+                  />
+                ) : (
+                  initials
+                )}
+              </span>
               <span className="user-label">{currentUser?.username || 'Player_TH'}</span>
             </button>
           </div>

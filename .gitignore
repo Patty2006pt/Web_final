@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# Local project backup
+web_final_backup/
+
 # Build outputs
 dist/
 dist-ssr/

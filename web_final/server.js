@@ -32,7 +32,7 @@ function calcFinalPriceTHB(gameRow) {
   return Math.round(gameRow.price_thb * (1 - gameRow.discount_percent / 100));
 }
 
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -104,13 +104,21 @@ app.get('/api/users', (_req, res) => {
 
 app.get('/api/users/:id', (req, res) => {
   const user = db
-    .prepare('SELECT id, username, email FROM users WHERE id = ?')
+    .prepare('SELECT id, username, email, avatar FROM users WHERE id = ?')
     .get(req.params.id);
 
   if (!user) {
     return res.status(404).json({ ok: false, error: 'ไม่พบผู้ใช้งานนี้' });
   }
-  return res.json({ ok: true, user });
+  return res.json({
+    ok: true,
+    user: {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      avatar: user.avatar || '',
+    },
+  });
 });
 
 app.post('/api/register', (req, res) => {
@@ -176,6 +184,7 @@ app.post('/api/register', (req, res) => {
       id: Number(result.lastInsertRowid),
       username: cleanUsername,
       email: cleanEmail,
+      avatar: '',
     };
 
     return res.status(201).json({ ok: true, user });
@@ -199,7 +208,7 @@ app.post('/api/login', (req, res) => {
 
   const found = db
     .prepare(
-      'SELECT id, username, email, password FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)'
+      'SELECT id, username, email, password, avatar FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)'
     )
     .get(cleanId, cleanId);
 
@@ -225,6 +234,7 @@ app.post('/api/login', (req, res) => {
       id: found.id,
       username: found.username,
       email: found.email,
+      avatar: found.avatar || '',
     },
   });
 });
@@ -697,7 +707,7 @@ app.put("/api/profile/:id/username", (req, res) => {
     })
   }
   try{
-    const found = db.prepare("SELECT id, username, email, password FROM users WHERE id = ?")
+    const found = db.prepare("SELECT id, username, email, password, avatar FROM users WHERE id = ?")
     .get(userId)
     if(!found){
       return res.status(404).json({
@@ -727,7 +737,8 @@ app.put("/api/profile/:id/username", (req, res) => {
       user: {
         id: found.id,
         username: cleanUsername,
-        email: found.email
+        email: found.email,
+        avatar: found.avatar || ''
       }
     })
   } catch(err){
@@ -763,7 +774,7 @@ app.put("/api/profile/:id/email", (req, res) => {
     })
   }
   try{
-    const found = db.prepare("SELECT id, username, email, password FROM users WHERE id = ?")
+    const found = db.prepare("SELECT id, username, email, password, avatar FROM users WHERE id = ?")
     .get(userId)
     if(!found){
       return res.status(404).json({
@@ -793,7 +804,8 @@ app.put("/api/profile/:id/email", (req, res) => {
       user: {
         id: found.id,
         username: found.username,
-        email: cleanEmail
+        email: cleanEmail,
+        avatar: found.avatar || ''
       }
     })
   } catch(err){
@@ -829,7 +841,7 @@ app.put("/api/profile/:id/password", (req, res) => {
     })
   }
   try{
-    const found = db.prepare("SELECT id, username, email, password FROM users WHERE id = ?")
+    const found = db.prepare("SELECT id, username, email, password, avatar FROM users WHERE id = ?")
     .get(userId)
     if(!found){
       return res.status(404).json({
@@ -846,14 +858,15 @@ app.put("/api/profile/:id/password", (req, res) => {
       })
     }
     const hashedPassword = hashPassword(rawNewPassword)
-    db.prepare("UPDATE users SET email = ? WHERE id = ?")
+    db.prepare("UPDATE users SET password = ? WHERE id = ?")
     .run(hashedPassword, userId)
     return res.json({
       ok: true,
       user: {
         id: found.id,
         username: found.username,
-        email: found.email
+        email: found.email,
+        avatar: found.avatar || ''
       }
     })
   } catch(err){
@@ -865,8 +878,45 @@ app.put("/api/profile/:id/password", (req, res) => {
   }
 })
 
-app.listen(PORT, () => {
-  console.log(`Comsue Gaming API running at http://localhost:${PORT}`);
+app.put("/api/profile/:id/avatar", (req, res) => {
+  const userId = Number(req.params.id);
+  const { avatar = '' } = req.body || {};
+
+  if (!Number.isInteger(userId) || userId <= 0) {
+    return res.status(400).json({ ok: false, error: 'User ID ไม่ถูกต้อง' });
+  }
+
+  const avatarStr = String(avatar || '').trim();
+  if (avatarStr) {
+    if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/.test(avatarStr)) {
+      return res.status(400).json({ ok: false, error: 'รองรับเฉพาะไฟล์รูปภาพ PNG, JPG, WEBP หรือ GIF' });
+    }
+    if (avatarStr.length > 2 * 1024 * 1024) {
+      return res.status(400).json({ ok: false, error: 'ขนาดรูปภาพใหญ่เกินไป (สูงสุด 2MB)' });
+    }
+  }
+
+  try {
+    const found = db.prepare('SELECT id, username, email FROM users WHERE id = ?').get(userId);
+    if (!found) {
+      return res.status(404).json({ ok: false, error: 'ไม่พบบัญชีผู้ใช้' });
+    }
+
+    db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(avatarStr, userId);
+
+    return res.json({
+      ok: true,
+      user: {
+        id: found.id,
+        username: found.username,
+        email: found.email,
+        avatar: avatarStr,
+      },
+    });
+  } catch (err) {
+    console.error('Update avatar error:', err);
+    return res.status(500).json({ ok: false, error: 'ไม่สามารถอัปโหลดรูปโปรไฟล์ได้ในขณะนี้' });
+  }
 });
 
 app.listen(PORT, () => {

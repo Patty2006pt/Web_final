@@ -370,10 +370,14 @@ export default function App() {
         onLogout={handleLogout}
       />
       {currentPage === 'profile' ? (
-        <Profile 
-        currentUser={currentUser}
-        libraryGames={libraryGames}
-        onBack={() => setCurrentPage('home')}
+        <Profile
+          currentUser={currentUser}
+          libraryGames={libraryGames}
+          onBack={() => setCurrentPage('home')}
+          onUserUpdated={(updatedUser) => {
+            setCurrentUser(updatedUser);
+            showToast('อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว');
+          }}
         />
       ): activeView === 'library' ? (
         <div className="library-shell">

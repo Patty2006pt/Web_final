@@ -83,4 +83,10 @@ db.exec(`
   );
 `);
 
+// Safe migration: add avatar column to existing users table if missing
+const userColumns = db.prepare('PRAGMA table_info(users)').all();
+if (!userColumns.some((col) => col.name === 'avatar')) {
+  db.exec('ALTER TABLE users ADD COLUMN avatar TEXT DEFAULT ""');
+}
+
 export default db;
