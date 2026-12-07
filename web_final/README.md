@@ -1,16 +1,24 @@
-# React + Vite
+# Comsue Gaming (`web_final`)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A Steam-inspired digital game storefront with rounded modern UI built using **React 19 + Vite 8 + Express 5 + SQLite + Stripe Checkout**.
 
-Currently, two official plugins are available:
+> For full documentation, project structure, and API endpoints, see [../README.md](../README.md).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Quick Start
 
-## React Compiler
+```bash
+npm install
+cp .env.example .env   # Set STRIPE_SECRET_KEY=sk_test_...
+npm run dev:all        # Starts Frontend (5173) and Backend (3000) together
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Available Scripts
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+| Command | Description |
+| --- | --- |
+| `npm run dev:all` | Run Express (`--watch`) and Vite concurrently (`Ctrl+C` stops both) |
+| `npm run dev` | Run Vite frontend dev server only |
+| `npm run server` | Run Express + SQLite backend server only |
+| `npm run build` | Build production frontend bundle to `dist/` |
+| `npm start` | Start production server (`node server.js` serving `/api` and `dist/`) |
+| `npm run lint` | Run Oxlint static checks |
