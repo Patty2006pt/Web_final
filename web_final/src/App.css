@@ -3051,3 +3051,258 @@
     padding-top: 4px;
   }
 }
+
+.profile-page {
+  min-height: calc(100vh - 70px);
+  padding: 40px;
+  background: #171a21;
+  color: #c7d5e0;
+  box-sizing: border-box;
+}
+
+.steam-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  padding: 30px;
+  background: linear-gradient(120deg, #1b2838, #253b50);
+  border: 1px solid #30475c;
+  border-radius: 8px;
+  margin-bottom: 30px;
+}
+
+.steam-avatar {
+  width: 110px;
+  height: 110px;
+  background: #2a475e;
+  border: 3px solid #66c0f4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 55px;
+  color: #c7d5e0;
+}
+
+.profile-label {
+  color: #66c0f4;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.steam-user-info h1 {
+  margin: 5px 0;
+  color: #ffffff;
+  font-size: 32px;
+}
+
+.steam-user-info p {
+  color: #8f98a0;
+  margin-bottom: 10px;
+}
+
+.player-status {
+  color: #8bc53f;
+  font-size: 13px;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: #8bc53f;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+
+.steam-section {
+  background: #1b2838;
+  padding: 25px;
+  border-radius: 8px;
+  margin-bottom: 25px;
+}
+
+.steam-section h2 {
+  color: #ffffff;
+  font-size: 21px;
+  margin-bottom: 20px;
+}
+
+.steam-setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid #2a475e;
+}
+
+.steam-setting-row:last-child {
+  border-bottom: none;
+}
+
+.steam-setting-row h3 {
+  color: #c7d5e0;
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+
+.steam-setting-row p {
+  color: #8f98a0;
+  font-size: 13px;
+  margin: 0;
+}
+
+.steam-setting-row button {
+  background: #2a475e;
+  color: #ffffff;
+  border: none;
+  padding: 9px 22px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.steam-setting-row button:hover {
+  background: #66c0f4;
+  color: #171a21;
+}
+
+.steam-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+
+.steam-stat-card {
+  background: #16202d;
+  text-align: center;
+  padding: 25px 10px;
+  border-radius: 6px;
+}
+
+.steam-stat-card i {
+  font-size: 28px;
+  color: #66c0f4;
+}
+
+.steam-stat-card h3 {
+  color: #ffffff;
+  font-size: 25px;
+  margin: 10px 0 5px;
+}
+
+.steam-stat-card p {
+  color: #8f98a0;
+  font-size: 13px;
+  margin: 0;
+}
+
+.steam-profile-footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 30px;
+}
+
+.steam-profile-footer button {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.back-home-btn {
+  background: #2a475e;
+  color: white;
+}
+
+.logout-btn {
+  background: #8b3030;
+  color: white;
+}
+
+@media (max-width: 600px) {
+  .profile-page {
+    padding: 18px;
+  }
+
+  .steam-profile-header {
+    align-items: flex-start;
+    padding: 20px;
+    gap: 15px;
+  }
+
+  .steam-avatar {
+    width: 75px;
+    height: 75px;
+    font-size: 38px;
+  }
+
+  .steam-user-info h1 {
+    font-size: 23px;
+  }
+
+  .steam-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Modal background and layout */
+.profile-modal {
+  background: #1b2838;
+  border: 1px solid #2a475e;
+  border-radius: 10px;
+  padding: 25px;
+  width: 400px;
+  max-width: 90%;
+  margin: 20px auto;
+  color: #c7d5e0;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+}
+
+/* Modal title */
+.profile-modal h2 {
+  margin-bottom: 20px;
+  color: #ffffff;
+}
+
+/* Input */
+.profile-modal input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  margin-bottom: 20px;
+  padding: 12px;
+  background: #101822;
+  border: 1px solid #2a475e;
+  border-radius: 5px;
+  color: white;
+  outline: none;
+}
+
+.profile-modal input:focus {
+  border-color: #66c0f4;
+}
+
+/* Action buttons */
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.modal-actions button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.modal-actions button:last-child {
+  background: #66c0f4;
+  color: #101822;
+  font-weight: bold;
+}
+
+.modal-actions button:first-child {
+  background: #3d4450;
+  color: white;
+}

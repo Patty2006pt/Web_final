@@ -11,6 +11,7 @@ export default function GlobalHeader({
   onResetFilters,
   showWishlistOnly,
   onToggleWishlistFilter,
+  setCurrentPage,
   onLogout,
 }) {
   const initials = (currentUser?.username || 'CG').slice(0, 2).toUpperCase();
@@ -103,8 +104,10 @@ export default function GlobalHeader({
           </button>
 
           <div className="user-chip" title={currentUser?.email || 'บัญชีผู้เล่น'}>
-            <span className="user-avatar">{initials}</span>
-            <span className="user-label">{currentUser?.username || 'Player_TH'}</span>
+            <button type="button" onClick={() => setCurrentPage("profile")}>
+              <span className="user-avatar">{initials}</span>
+              <span className="user-label">{currentUser?.username || 'Player_TH'}</span>
+            </button>
           </div>
 
           <button

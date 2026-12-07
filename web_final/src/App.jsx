@@ -12,6 +12,7 @@ import LibraryView from './components/LibraryView';
 import PaymentSuccessModal from './components/PaymentSuccessModal';
 import SpecialOffersSection from './components/SpecialOffersSection';
 import StoreSubNav from './components/StoreSubNav';
+import Profile from './components/Profile';
 import TabbedGamesSection from './components/TabbedGamesSection';
 import { GAMES, STORE_CATEGORIES, getFinalPrice } from './data/games';
 import {
@@ -30,6 +31,7 @@ export default function App() {
   const [priceFilter, setPriceFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('top_sellers');
   const [showWishlistOnly, setShowWishlistOnly] = useState(false);
+  const [currentPage, setCurrentPage] = useState("home");
 
   const [cartIds, setCartIds] = useState(
     () => getUserLibraryData(getCurrentUser()?.id).cartIds
@@ -347,6 +349,7 @@ export default function App() {
     <div className="app-wrapper">
       <GlobalHeader
         currentUser={currentUser}
+        setCurrentPage={setCurrentPage}
         activeView={activeView}
         onChangeView={setActiveView}
         ownedCount={ownedGameIds.length}
@@ -366,8 +369,13 @@ export default function App() {
         }}
         onLogout={handleLogout}
       />
-
-      {activeView === 'library' ? (
+      {currentPage === 'profile' ? (
+        <Profile 
+        currentUser={currentUser}
+        libraryGames={libraryGames}
+        onBack={() => setCurrentPage('home')}
+        />
+      ): activeView === 'library' ? (
         <div className="library-shell">
           <LibraryView
             username={currentUser.username}

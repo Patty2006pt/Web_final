@@ -649,6 +649,226 @@ app.post('/api/checkout/verify-session', async (req, res) => {
   }
 });
 
+app.put("/api/profile/:id", (req, res) => {
+  const userId = req.params.id
+  const {username, email} = req.body
+  db.prepare(`
+    UPDATE users
+    SET username = ?, email = ?
+    WHERE id = ?
+    `).run(username, email, userId);
+    res.json({
+      message: "อัปเดตโปรไฟล์ผู้ใช้แล้ว"
+    })
+})
+
+app.put("/api/profile/:id/username", (req, res) => {
+  const userId = Number(req.params.id)
+  const{newUsername = '', currentPassword = ''} = req.body || {}
+  console.log("BACKEND RECEIVED:", {
+  userId,
+  newUsername,
+  passwordReceived: Boolean(currentPassword),
+}); 
+  const cleanUsername = String(newUsername).trim()
+  const rawPassword = String(currentPassword)
+  if(!Number.isInteger(userId) || userId <= 0){
+    return res.status(400).json({
+      ok: false,
+      error: "User ID ไม่ถูกต้อง"
+    })
+  }
+  if(cleanUsername.length < 3){
+    return res.status(400).json({
+      ok: false,
+      error: "ชื่อต้องมีความนาวมากกว่า 3 ตัวขึ้นไป"
+    })
+  }
+  if (!/^[a-zA-Z0-9_.-]+$/.test(cleanUsername)){
+    return res.status(400).json({
+      ok: false,
+      error: "ชื่อผู้ใช้ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข และ _ . -"
+    })
+  }
+  if(!rawPassword){
+    return res.status(400).json({
+      ok: false,
+      error: "กรุณากรอกรหัสผ่านปัจจุบัน"
+    })
+  }
+  try{
+    const found = db.prepare("SELECT id, username, email, password FROM users WHERE id = ?")
+    .get(userId)
+    if(!found){
+      return res.status(404).json({
+        ok: false,
+        error: "ไม่พบบัญชีผู้ใช้"
+      })
+    }
+    const dupUser = db.prepare("SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id != ?")
+    .get(cleanUsername, userId)
+    if(dupUser){
+      return res.status(409).json({
+        ok: false,
+        error: "ชื่อผู้ใช้นี้ถูกใช้งานแล้ว"
+      })
+    }
+    const check = verifyPassword(rawPassword, found.password)
+    if(!check.valid){
+      return res.status(401).json({
+        ok: false,
+        error: "รหัสผ่านไม่ถูกต้อง"
+      })
+    }
+    db.prepare("UPDATE users SET username = ? WHERE id = ?")
+    .run(cleanUsername, userId)
+    return res.json({
+      ok: true,
+      user: {
+        id: found.id,
+        username: cleanUsername,
+        email: found.email
+      }
+    })
+  } catch(err){
+    console.error("Update username error:", err)
+    return res.status(500).json({
+      ok: false,
+      error: "ไม่สามารถเปลี่ยน Username ได้ในขณะนี้"
+    })
+  }
+})
+
+app.put("/api/profile/:id/email", (req, res) => {
+  const userId = Number(req.params.id)
+  const{newEmail = '', currentPassword = ''} = req.body || {}
+  const cleanEmail = String(newEmail).trim()
+  const rawPassword = String(currentPassword)
+  if(!Number.isInteger(userId) || userId <= 0){
+    return res.status(400).json({
+      ok: false,
+      error: "User ID ไม่ถูกต้อง"
+    })
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({
+      ok: false,
+      error: "รูปแบบ email ไม่ถูกต้อง"
+    })
+  }
+  if(!rawPassword){
+    return res.status(400).json({
+      ok: false,
+      error: "กรุณากรอกรหัสผ่านปัจจุบัน"
+    })
+  }
+  try{
+    const found = db.prepare("SELECT id, username, email, password FROM users WHERE id = ?")
+    .get(userId)
+    if(!found){
+      return res.status(404).json({
+        ok: false,
+        error: "ไม่พบบัญชีผู้ใช้"
+      })
+    }
+    const dupEmail = db.prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND id != ?")
+    .get(cleanEmail, userId)
+    if(dupEmail){
+      return res.status(409).json({
+        ok: false,
+        error: "มี Email นี้อยู่แล้ว"
+      })
+    }
+    const check = verifyPassword(rawPassword, found.password)
+    if(!check.valid){
+      return res.status(401).json({
+        ok: false,
+        error: "รหัสผ่านไม่ถูกต้อง"
+      })
+    }
+    db.prepare("UPDATE users SET email = ? WHERE id = ?")
+    .run(cleanEmail, userId)
+    return res.json({
+      ok: true,
+      user: {
+        id: found.id,
+        username: found.username,
+        email: cleanEmail
+      }
+    })
+  } catch(err){
+    console.error("Update email error:", err)
+    return res.status(500).json({
+      ok: false,
+      error: "ไม่สามารถเปลี่ยน Email ได้ในขณะนี้"
+    })
+  }
+})
+
+app.put("/api/profile/:id/password", (req, res) => {
+  const userId = Number(req.params.id)
+  const{currentPassword = '', newPassword = ''} = req.body || {}
+  const rawCurrentPassword = String(currentPassword)
+  const rawNewPassword = String(newPassword)
+  if(!Number.isInteger(userId) || userId <= 0){
+    return res.status(400).json({
+      ok: false,
+      error: "User ID ไม่ถูกต้อง"
+    })
+  }
+  if (rawNewPassword.length < 6) {
+    return res.status(400).json({
+      ok: false,
+      error: "รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัว"
+    })
+  }
+  if(!rawCurrentPassword){
+    return res.status(400).json({
+      ok: false,
+      error: "กรุณากรอกรหัสผ่านปัจจุบัน"
+    })
+  }
+  try{
+    const found = db.prepare("SELECT id, username, email, password FROM users WHERE id = ?")
+    .get(userId)
+    if(!found){
+      return res.status(404).json({
+        ok: false,
+        error: "ไม่พบบัญชีผู้ใช้"
+      })
+    }
+  
+    const check = verifyPassword(rawCurrentPassword, found.password)
+    if(!check.valid){
+      return res.status(401).json({
+        ok: false,
+        error: "รหัสผ่านปัจจุบันไม่ถูกต้อง"
+      })
+    }
+    const hashedPassword = hashPassword(rawNewPassword)
+    db.prepare("UPDATE users SET email = ? WHERE id = ?")
+    .run(hashedPassword, userId)
+    return res.json({
+      ok: true,
+      user: {
+        id: found.id,
+        username: found.username,
+        email: found.email
+      }
+    })
+  } catch(err){
+    console.error("Update password error:", err)
+    return res.status(500).json({
+      ok: false,
+      error: "ไม่สามารถเปลี่ยน password ได้ในขณะนี้"
+    })
+  }
+})
+
+app.listen(PORT, () => {
+  console.log(`Comsue Gaming API running at http://localhost:${PORT}`);
+});
+
 app.listen(PORT, () => {
   console.log(`Comsue Gaming API running at http://localhost:${PORT}`);
 });

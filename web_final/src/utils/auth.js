@@ -140,3 +140,98 @@ export function saveUserLibraryData(userId, data) {
   if (!userId) return;
   safeWriteJSON(`comsue_prefs_${userId}`, data);
 }
+
+export async function updateUsername({userId, newUsername, currentPassword}) {
+  try{
+    const res = await fetch(`/api/profile/${userId}/username`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        newUsername, currentPassword
+      })
+    })
+    const data = await res.json()
+    if(!res.ok || !data?.ok){
+      return {
+        ok: false,
+        error: data?.error || "ไม่สามารถเปลี่ยน Username ได้"
+      }
+    }
+    safeWriteJSON(SESSION_KEY, data.user)
+    return {
+      ok: true,
+      user: data.user
+    }
+  } catch{
+    return{
+      ok: false,
+      error: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้"
+    }
+    
+  }
+  
+}
+
+export async function updateEmail({userId, newEmail, currentPassword}) {
+  try{
+    const res = await fetch(`/api/profile/${userId}/email`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        newEmail, currentPassword
+      })
+    })
+    const data = await res.json()
+    if(!res.ok || !data?.ok){
+      return {
+        ok: false,
+        error: data?.error || "ไม่สามารถเปลี่ยน Email ได้"
+      }
+    }
+    safeWriteJSON(SESSION_KEY, data.user)
+    return {
+      ok: true,
+      user: data.user
+    }
+  } catch{
+    return{
+      ok: false,
+      error: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้"
+    }
+    
+  }
+  
+}
+
+export async function updatePassword({userId, currentPassword, newPassword}) {
+  try{
+    const res = await fetch(`/api/profile/${userId}/password`, {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        newPassword, currentPassword
+      })
+    })
+    const data = await res.json()
+    if(!res.ok || !data?.ok){
+      return {
+        ok: false,
+        error: data?.error || "ไม่สามารถเปลี่ยน Password ได้"
+      }
+    }
+    return {
+      ok: true,
+      user: data.user
+    }
+  } catch{
+    return{
+      ok: false,
+      error: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้"
+    }
+    
+  }
+  
+}
+
+
+
