@@ -16,7 +16,9 @@ if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const CLIENT_URL =
+  process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173';
+const distPath = path.join(__dirname, 'dist');
 
 function getStripeClient() {
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
@@ -918,6 +920,16 @@ app.put("/api/profile/:id/avatar", (req, res) => {
     return res.status(500).json({ ok: false, error: 'ไม่สามารถอัปโหลดรูปโปรไฟล์ได้ในขณะนี้' });
   }
 });
+
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  app.use((req, res, next) => {
+    if (req.method === 'GET' && !req.path.startsWith('/api')) {
+      return res.sendFile(path.join(distPath, 'index.html'));
+    }
+    return next();
+  });
+}
 
 app.listen(PORT, () => {
   console.log(`Comsue Gaming API running at http://localhost:${PORT}`);
